@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tasse</title>
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1c2420;--mut:#5d6a63;--line:#dde2de;--acc:#1f6f54;--ok:#2e8b57;--warn:#a86200;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#131715;--card:#1d2320;--ink:#e8eeea;--mut:#9daaa2;--line:#313a35;--acc:#5cc39c;--ok:#5cc39c;--warn:#f0b35a;--bad:#ff8a80}}
+:root[data-theme=light]{--bg:#f5f6f4;--card:#fff;--ink:#1c2420;--mut:#5d6a63;--line:#dde2de;--acc:#1f6f54;--ok:#2e8b57;--warn:#a86200;--bad:#b3261e}
+:root[data-theme=dark]{--bg:#131715;--card:#1d2320;--ink:#e8eeea;--mut:#9daaa2;--line:#313a35;--acc:#5cc39c;--ok:#5cc39c;--warn:#f0b35a;--bad:#ff8a80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:20px 16px 60px}h1{font-size:1.5rem;margin:0}h2{font-size:1.05rem;margin:26px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:10px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;max-width:100%}
+input:not([type=checkbox]),select{width:100%}button{cursor:pointer}
+.primary{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.top select{width:auto}
+.row{display:flex;justify-content:space-between;gap:10px}.mut{color:var(--mut);font-size:.85rem}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ok)}
+.warn{border-color:var(--warn)}.warn i{background:var(--warn)}.bad{border-color:var(--bad)}.bad i{background:var(--bad)}
+.tag{font-weight:600;font-size:.85rem;color:var(--ok)}.warn .tag{color:var(--warn)}.bad .tag{color:var(--bad)}
+.item{border-top:1px solid var(--line);padding:8px 0;align-items:center}
+.check{display:flex;gap:8px;align-items:center;margin:4px 0}
+.link{width:100%;margin-top:10px;font-weight:600;color:var(--acc)}.big{font-size:2rem;font-weight:700;margin:4px 0}
+@media print{body.print-riep main>*:not(.printable){display:none!important}body.print-riep #detail{display:none}.card{break-inside:avoid}}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.btns button{flex:1}
+</style></head><body><main>
+<div class="top"><h1><svg width="30" height="30" viewBox="0 0 24 24" fill="var(--acc)" aria-hidden="true" style="vertical-align:-5px;margin-right:8px"><path d="M12 2 2 7v2h20V7zM4 11h3v7H4zm6.500 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z"/></svg>Tasse</h1><select id="year" aria-label="Anno"></select></div>
+<p class="mut" id="status" role="status">Se questa scritta non cambia, il file è aperto in un'anteprima: aprilo con Safari o Chrome.</p>
+<div id="alerts" aria-live="polite"></div>
+<h2>I miei contratti sportivi</h2>
+<div id="gyms"></div>
+<button type="button" class="link" id="addgym" disabled style="margin:0 0 10px">+ Aggiungi palestra</button>
+<div class="card" id="sum" aria-live="polite"></div>
+<h2>Altre entrate</h2>
+<form class="card" id="form">
+<label>Data in cui l'hai ricevuto<input type="date" id="date" required></label>
+<label>Tipo<select id="type"><option value="dip">Lavoro dipendente</option><option value="occ">Prestazione occasionale</option><option value="piva">Partita IVA (forfettario)</option></select></label>
+<label>Importo lordo in euro (se dipendente: imponibile fiscale in busta paga)<input type="number" id="amount" min="0.01" step="0.01" inputmode="decimal" required></label>
+<label>Nota (facoltativa)<input id="note" maxlength="80"></label>
+<button class="primary" id="add" disabled>Aggiungi</button>
+</form>
+<h2>Soglie</h2>
+<div class="card"><label class="check"><input type="checkbox" id="carico" checked> Mi interessa restare a carico dei miei genitori</label><label class="check"><input type="checkbox" id="young"> Quest'anno ho al massimo 24 anni</label></div>
+<div id="limits"></div>
+<h2>Contributi stimati</h2><div class="card" id="contrib"></div>
+<h2>Netto stimato</h2><div class="card" id="net"></div>
+<div class="card"><label>Addizionale regionale (%)<input id="addr" inputmode="decimal"></label><label>Addizionale comunale (%)<input id="addc" inputmode="decimal"></label><label>Detrazioni che ti spettano (€)<input id="detr" inputmode="decimal"></label><p class="mut">Le addizionali cambiano da regione a comune: controlla le aliquote del tuo comune. La detrazione per lavoro dipendente non è calcolata da sola: se ne hai diritto, scrivi qui l'importo.</p></div>
+<div class="printable"><h2>Riepilogo degli anni</h2><div id="riep"></div></div>
+<div class="btns"><button type="button" id="csv">Scarica per Excel (.csv)</button><button type="button" id="pdf">Stampa o salva in PDF</button></div>
+<h2>Incassi dell'anno</h2><div id="list"></div>
+<div class="card"><div class="row"><button type="button" id="export">Esporta copia</button><label class="mut" style="margin:0">Importa copia<input type="file" id="import" accept=".json,application/json"></label></div></div>
+<p class="mut">Regole verificate il 21 dicembre 2026. La legge di bilancio 2027 non risultava ancora definitiva: propone di alzare a 100.000 € il limite forfettario per le imposte (IVA ferma a 85.000 €). I calcoli sono stime semplificate: prima di decidere, chiedi conferma a un commercialista o a un CAF.</p>
+</main><main id="detail" hidden><button type="button" id="back">← Indietro</button><div id="page"></div></main><script>
+const $=s=>document.getElementById(s);
+const eur=n=>n.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+const names={sport:"Collab. sportiva",dip:"Dipendente",occ:"Occasionale",piva:"Partita IVA"};
+let entries=[],prefs={carico:true,young:false,ids:[1,2],addR:1.23,addC:.8,detr:0,name1:"",name2:""},col=null;
+const now=new Date(),today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+let year=today.slice(0,4);$("date").value=today;
+function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+const label=i=>prefs["name"+i]||"Palestra "+i;
+function sums(y){const s={sport:0,dip:0,occ:0,piva:0};entries.filter(e=>e.date.startsWith(y)).forEach(e=>s[e.type]+=e.amount);return s}
+function limits(y){const s=sums(y),out=[];
+ if(prefs.carico){const max=prefs.young?4000:2840.51;out.push({k:"carico",n:"Familiare a carico",v:Math.max(0,s.sport-15000)+s.dip+s.occ+s.piva*.78,max,d:"Oltre questa cifra i tuoi genitori non possono più considerarti a carico per tutto l'anno. La partita IVA è contata al 78%, i compensi sportivi solo oltre 15.000 €."})}
+ out.push({k:"sinps",n:"Sport: contributi INPS",v:s.sport,max:5000,d:"Somma di tutti i contratti sportivi. Sopra la soglia si versano i contributi sulla parte eccedente: un terzo a te (trattenuto dal compenso), due terzi alla società."});
+ out.push({k:"stax",n:"Sport: inizio IRPEF",v:s.sport,max:15000,d:"Somma di tutti i contratti sportivi. Si tassa solo la parte sopra la soglia."});
+ out.push({k:"occ",n:"Contributi INPS su prestazioni occasionali",v:s.occ,max:5000,d:"Sopra la soglia ti iscrivi alla Gestione Separata e paghi i contributi sulla parte eccedente."});
+ out.push({k:"tax",n:"Area senza IRPEF da dipendente",v:s.dip,max:8500,d:"Riferimento per chi ha solo redditi da dipendente per tutto l'anno. Con altri redditi il calcolo cambia."});
+ out.push({k:"iva",n:"Limite regime forfettario",v:s.piva,max:85000,d:"Incassi annui con partita IVA. Oltre, l'anno dopo esci dal forfettario."});
+ out.push({k:"dip35",n:"Dipendente e forfettario insieme",v:s.dip,max:35000,d:"Sopra questo reddito da dipendente, l'anno dopo non puoi usare il forfettario (salvo rapporto cessato)."});
+ return out}
+const state=l=>l.v>l.max?"bad":l.v>=l.max*.8?"warn":"";
+function render(){
+  const ls=limits(year),s=sums(year);
+ const tot=i=>entries.filter(e=>e.type==="sport"&&e.src===i&&e.date.startsWith(year)).reduce((t,e)=>t+e.amount,0);
+ for(const i of prefs.ids)$("tot"+i).textContent=eur(tot(i));
+ const rest=s.sport-prefs.ids.reduce((t,i)=>t+tot(i),0),line=(a,b)=>{const d=el("div",null,"row");d.append(el("span",a),el("strong",eur(b)));return d};
+ $("sum").replaceChildren(...prefs.ids.map(i=>line(label(i),tot(i))),...(rest>.004?[line("Senza contratto",rest)]:[]),el("hr"),line("Somma "+year,s.sport));
+ $("alerts").replaceChildren(...ls.filter(state).map(l=>{const c=el("div",null,"card "+state(l));c.append(el("div",(l.v>l.max?"Soglia superata: ":"Ci sei quasi: ")+l.n,"tag"),el("div",l.v>l.max?"Sei oltre di "+eur(l.v-l.max)+".":"Ti mancano "+eur(l.max-l.v)+"."));return c}));
+ $("limits").replaceChildren(...ls.map(l=>{const c=el("div",null,"card "+state(l)),r=el("div",null,"row"),b=el("div",null,"bar"),i=el("i");i.style.width=Math.min(100,l.v/l.max*100)+"%";b.append(i);r.append(el("strong",l.n),el("span",l.v>l.max?"Superata":state(l)?"Vicina":"Sotto","tag"));const go=el("button","Quanto devo pagare →","link");go.type="button";go.onclick=()=>{opened=l.k;scrollY0=scrollY;render();scrollTo(0,0)};c.append(r,b,el("div",eur(l.v)+" su "+eur(l.max)),el("div",l.d,"mut"),go);return c}));
+ const o=Math.max(0,s.occ-5000)*.3372/3,p=s.piva*.78*.2607;
+ const q=Math.max(0,s.sport-5000)*((year<="2027"?.5:1)*.25+.0203)/3;
+ $("contrib").replaceChildren(
+  el("div","Collaborazioni sportive, quota a tuo carico: circa "+eur(q)),
+  el("div","Stima per chi non ha altra copertura previdenziale. Dai a ciascuna società l'autocertificazione di quanto hai già ricevuto dagli altri.","mut"),
+  el("div","Occasionali, quota a tuo carico: circa "+eur(o)),
+  el("div","Partita IVA, Gestione Separata (26,07% sul 78%): circa "+eur(p)),
+  el("div","Con la partita IVA i contributi si pagano dal primo euro, senza soglia. Le imposte non sono incluse. Da dipendente i contributi li trattiene già il datore di lavoro.","mut"),
+  el("div","Se sei iscritto all'Albo, chiedi a un commercialista prima di fare prestazioni occasionali come fisioterapista: può servire la partita IVA.","mut"));
+ const rows=entries.filter(e=>e.date.startsWith(year)).sort((a,b)=>b.date.localeCompare(a.date));
+ detail();extras();
+ for(const i of prefs.ids)$("own"+i).replaceChildren(...rows.filter(e=>e.type==="sport"&&e.src===i).map(e=>item(e,"row item")));
+ $("list").replaceChildren(...(rows.length?rows.map(e=>item(e,"card row")):[el("p","Nessun incasso registrato per il "+year+".","mut")]));
+}
+function item(e,cls){
+ const c=el("div",null,cls),t=el("div"),b=el("button","Elimina");b.type="button";
+ t.append(el("strong",eur(e.amount)),el("div",e.date.split("-").reverse().join("/")+" · "+(e.src?label(e.src):names[e.type])+(e.note?" · "+e.note:""),"mut"));
+ b.setAttribute("aria-label","Elimina "+eur(e.amount));
+ b.onclick=async()=>{if(b.textContent==="Elimina"){b.textContent="Confermi?";setTimeout(()=>b.textContent="Elimina",4000);return}b.disabled=true;
+  try{if(col)await col.doc(e.id).delete();entries=entries.filter(x=>x.id!==e.id);render();$("status").textContent="Importo eliminato."}catch(_){b.disabled=false;$("status").textContent="Non sono riuscito a eliminare. Riprova."}};
+ c.append(t,b);return c}
+let opened=null,scrollY0=0;
+function split(max){let run=0;const out=new Map(prefs.ids.map(i=>[i,0]));
+ entries.filter(e=>e.type==="sport"&&e.date.startsWith(year)).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id)).forEach(e=>{const x=Math.max(0,run+e.amount-max)-Math.max(0,run-max),i=e.src||0;run+=e.amount;out.set(i,(out.get(i)||0)+x)});
+ return[...out].map(([i,x])=>[i?label(i):"Senza contratto",x])}
+function due(k,v){const over=m=>Math.max(0,v-m),pc=year<="2027"?.5:1;
+ if(k==="sinps"){const x=over(5000),me=x*(pc*.25+.0203)/3;return{a:me,lines:["Compensi sportivi: "+eur(v),"Parte oltre 5.000 €: "+eur(x),"Contributi totali: circa "+eur(me*3)+" (due terzi li paga la società: "+eur(me*2)+")","La tua quota: circa "+eur(me)],firms:split(5000).map(([n,x])=>{const me=x*(pc*.25+.0203)/3;return[n,["Paga di tasca sua: circa "+eur(me*2),"Trattiene a te e versa: circa "+eur(me),"Versa in totale all'INPS: circa "+eur(me*3),"Calcolato su "+eur(x)+" pagati oltre la soglia"]]}),how:"Non versi tu: la società trattiene la tua quota dal compenso. Stima valida se non hai altra copertura previdenziale."}}
+ if(k==="stax"){const x=over(15000),t=Math.min(x,28000)*.23+Math.max(0,Math.min(x,50000)-28000)*.33+Math.max(0,x-50000)*.43;return{a:t,lines:["Compensi sportivi: "+eur(v),"Parte tassata, oltre 15.000 €: "+eur(x),"IRPEF lorda stimata: "+eur(t)],firms:split(15000).map(([n,x])=>[n,["Paga di tasca sua: "+eur(0),"Trattiene a te come acconto IRPEF (23%): circa "+eur(x*.23),"Calcolato su "+eur(x)+" pagati oltre la soglia"]]),how:"La società trattiene un acconto del 23% sulla parte oltre soglia. Il conto finale si fa con la dichiarazione dei redditi e dipende anche da detrazioni, altri redditi e addizionali locali."}}
+ if(k==="occ"){const x=over(5000),me=x*.3372/3;return{a:me,lines:["Prestazioni occasionali: "+eur(v),"Parte oltre 5.000 €: "+eur(x),"La tua quota di contributi: circa "+eur(me),"Ritenuta d'acconto del 20%, se il committente la applica: "+eur(v*.2)],how:"La cifra in alto sono i soli contributi. La ritenuta è un anticipo delle imposte, che si conguaglia nella dichiarazione."}}
+ if(k==="iva"){const red=v*.78,c=red*.2607,base=red-c;return{a:c+base*.05,lines:["Incassi con partita IVA: "+eur(v),"Reddito forfettario (78%): "+eur(red),"Contributi Gestione Separata (26,07%): "+eur(c),"Imposta al 5%, se hai i requisiti per i primi 5 anni: "+eur(base*.05),"Imposta al 15%, altrimenti: "+eur(base*.15)+" (totale con contributi "+eur(c+base*.15)+")"],how:"La cifra in alto usa il 5%. Si paga con F24, di norma a giugno e novembre, compresi gli acconti per l'anno dopo che qui non sono calcolati. Con anche compensi sportivi il calcolo cambia: senti un commercialista."}}
+ if(k==="carico")return{a:0,lines:["Reddito contato per la soglia: "+eur(v),v>(prefs.young?4000:2840.51)?"Soglia superata: i tuoi genitori perdono i benefici legati al tuo essere a carico.":"Sei ancora a carico."],how:"Tu non paghi nulla per questa soglia. L'effetto è sulle imposte dei tuoi genitori: quanto cambia dipende dai loro redditi e dalle spese che detraggono per te."};
+ if(k==="tax")return{a:0,lines:["Reddito da dipendente: "+eur(v)],how:"Non c'è un versamento a parte: l'eventuale IRPEF la trattiene il datore di lavoro in busta paga. Con più datori di lavoro può esserci un conguaglio nella dichiarazione."};
+ return{a:0,lines:["Reddito da dipendente: "+eur(v)],how:"Questa soglia non fa pagare nulla: decide solo se l'anno dopo puoi usare il forfettario."}}
+function detail(){
+ document.querySelector("main").hidden=!!opened;$("detail").hidden=!opened;if(!opened)return;
+ const l=limits(year).find(x=>x.k===opened);if(!l){opened=null;return detail()}
+ const d=due(l.k,l.v),top=el("div",null,"card "+state(l)),calc=el("div",null,"card");
+ top.append(el("div","Da pagare a tuo carico, "+year+" (stima)","mut"),el("div",eur(d.a),"big"),el("div",eur(l.v)+" su "+eur(l.max),"mut"));
+ calc.append(...d.lines.map(t=>el("p",t)),el("p",d.how,"mut"));
+ $("page").replaceChildren(el("h1",l.n),top,calc,...(d.firms?[el("h2","Quanto spetta a ogni società"),...d.firms.map(([n,ls])=>{const c=el("div",null,"card");c.append(el("strong",n),...ls.map(t=>el("div",t)));return c}),el("p","La soglia è unica per tutti i contratti: paga sulla parte oltre soglia la società che fa quei pagamenti, in ordine di data.","mut")]:[]));
+}
+$("back").onclick=()=>{opened=null;render();scrollTo(0,scrollY0)};
+const num=(v,d)=>{const t=String(v).trim().replace(",",".");const n=Number(t);return t!==""&&isFinite(n)?n:d};
+function netto(y){
+ const s=sums(y),pc=y<="2027"?.5:1,P=prefs;
+ const cs=Math.max(0,s.sport-5000)*(pc*.25+.0203)/3,co=Math.max(0,s.occ-5000)*.3372/3,cp=s.piva*.78*.2607;
+ const base=Math.max(0,Math.max(0,s.sport-15000)+s.occ+s.dip-cs-co),top=y==="2027"?55000:50000;
+ const irpef=Math.min(base,28000)*.23+Math.max(0,Math.min(base,top)-28000)*.33+Math.max(0,base-top)*.43;
+ const irpefN=Math.max(0,irpef-P.detr),add=base*(P.addR+P.addC)/100,sost=Math.max(0,s.piva*.78-cp)*.15;
+ const lordo=s.sport+s.occ+s.dip+s.piva,contr=cs+co+cp;
+ return{s,lordo,contr,base,irpefN,add,sost,net:lordo-contr-irpefN-add-sost}}
+function extras(){
+ const n=netto(year),L=(a,b)=>{const d=el("div",null,"row");d.append(el("span",a),el("strong",b));return d};
+ for(const[k,id]of[["addR","addr"],["addC","addc"],["detr","detr"]]){const i=$(id);if(document.activeElement!==i)i.value=String(prefs[k]).replace(".",",")}
+ const a=n.irpefN,acc=a>51.65?[el("p",a<257.52?"Acconto da versare nel "+(+year+1)+" se i redditi restano uguali: "+eur(a)+" in un'unica rata a novembre.":"Acconto da versare nel "+(+year+1)+" se i redditi restano uguali: "+eur(a*.4)+" entro giugno e "+eur(a*.6)+" a novembre.","mut")]:[];
+ $("net").replaceChildren(L("Totale lordo "+year,eur(n.lordo)),L("Contributi, tua quota",eur(n.contr)),L("IRPEF dopo le detrazioni",eur(n.irpefN)),L("Addizionali",eur(n.add)),...(n.sost>0?[L("Imposta sostitutiva partita IVA (15%)",eur(n.sost))]:[]),el("hr"),L("Netto stimato",eur(n.net)),...acc,el("p","Stima semplificata: non include tutte le detrazioni e deduzioni. Il conto vero lo fa il CAF.","mut"));
+ const ys=[...new Set(entries.map(e=>e.date.slice(0,4)))].sort().reverse();
+ $("riep").replaceChildren(...(ys.length?ys.map(y=>{const t=netto(y),c=el("div",null,"card");c.append(el("strong","Anno "+y));
+  for(const i of prefs.ids){const v=entries.filter(e=>e.type==="sport"&&e.src===i&&e.date.startsWith(y)).reduce((q,e)=>q+e.amount,0);if(v)c.append(L(label(i),eur(v)))}
+  for(const[k,nm]of[["sport","Totale compensi sportivi"],["occ","Prestazioni occasionali"],["dip","Lavoro dipendente"],["piva","Partita IVA"]])if(t.s[k])c.append(L(nm,eur(t.s[k])));
+  c.append(L("Totale lordo",eur(t.lordo)),L("Contributi, tua quota (stima)",eur(t.contr)),L("IRPEF, addizionali e imposta (stima)",eur(t.irpefN+t.add+t.sost)),L("Netto stimato",eur(t.net)));return c}):[el("p","Ancora nessun importo registrato.","mut")]))}
+for(const[k,id]of[["addR","addr"],["addC","addc"],["detr","detr"]])$(id).onchange=()=>{prefs[k]=Math.max(0,num($(id).value,prefs[k]));render();savePrefs()};
+function dl(blob,name){const u=URL.createObjectURL(blob),a=el("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$("csv").onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"',f=n=>n.toFixed(2).replace(".",",");
+ const rows=[["Data","Tipo","Contratto","Importo lordo","Nota"],...[...entries].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date.split("-").reverse().join("/"),names[e.type],e.src?label(e.src):"",f(e.amount),e.note||""]),[],["Anno","Totale lordo","Contributi (stima)","IRPEF e addizionali (stima)","Netto stimato"]];
+ [...new Set(entries.map(e=>e.date.slice(0,4)))].sort().forEach(y=>{const t=netto(y);rows.push([y,f(t.lordo),f(t.contr),f(t.irpefN+t.add+t.sost),f(t.net)])});
+ dl(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}),"tasse-riepilogo.csv")};
+$("pdf").onclick=()=>{document.body.classList.add("print-riep");window.print()};
+addEventListener("afterprint",()=>document.body.classList.remove("print-riep"));
+function years(){const ys=[...new Set([String(+today.slice(0,4)+1),today.slice(0,4),year,...entries.map(e=>e.date.slice(0,4))])].sort();$("year").replaceChildren(...ys.map(y=>new Option(y,y,false,y===year)))}
+$("year").onchange=e=>{year=e.target.value;render()};
+for(const k of ["carico","young"])$(k).onchange=async e=>{prefs[k]=e.target.checked;render();await savePrefs()};
+async function save(e,btn,clear){
+ const y=e.date.slice(0,4),before=limits(y).filter(l=>l.v>l.max).map(l=>l.k);btn.disabled=true;
+ try{if(col)await col.doc(e.id).set(e);entries.push(e);year=y;years();render();clear();
+  const crossed=limits(y).filter(l=>l.v>l.max&&!before.includes(l.k)).map(l=>l.n);
+  $("status").textContent=crossed.length?"Attenzione, con questo incasso hai superato: "+crossed.join(", ")+". Controlla gli avvisi in alto.":"Incasso aggiunto.";
+  if(crossed.length)scrollTo({top:0,behavior:"smooth"});
+ }catch(_){$("status").textContent="Non sono riuscito a salvare. Riprova."}
+ btn.disabled=false}
+const newId=()=>"e"+Date.now()+Math.floor(Math.random()*1e4);
+$("form").onsubmit=ev=>{ev.preventDefault();
+ const e={id:newId(),kind:"entry",date:$("date").value,type:$("type").value,amount:Number($("amount").value),note:$("note").value.trim()};
+ if(e.date&&e.amount>0)save(e,$("add"),()=>{$("amount").value="";$("note").value=""})};
+async function savePrefs(){try{if(col)await col.doc("prefs").set({kind:"prefs",...prefs})}catch(_){$("status").textContent="Modifica non salvata. Riprova."}}
+let loaded=false;
+function gymForm(i){
+ const f=el("form",null,"card sport");f.dataset.src=i;
+ const field=(text,input)=>{const l=el("label",text);l.append(input);return l},inp=(type,cls)=>{const x=el("input",null,cls);x.type=type;return x};
+ const name=inp("text"),d=inp("date","d"),a=inp("number","a"),add=el("button","Aggiungi importo","primary"),del=el("button","Rimuovi palestra","link");
+ name.id="name"+i;name.maxLength=40;name.placeholder="Nome della società";name.value=prefs["name"+i]||"";d.required=a.required=true;d.value=today;a.min=a.step="0.01";a.inputMode="decimal";add.disabled=!loaded;del.type="button";
+ const total=el("p",null,"row"),out=el("strong"),own=el("div");out.id="tot"+i;own.id="own"+i;total.append(el("span","Totale"),out);
+ f.append(field("Nome della palestra o società",name),field("Data del pagamento",d),field("Importo percepito (lordo, in euro)",a),add,total,own,del);
+ name.onchange=()=>{prefs["name"+i]=name.value.trim();render();savePrefs()};
+ f.onsubmit=ev=>{ev.preventDefault();const e={id:newId(),kind:"entry",date:d.value,type:"sport",src:i,amount:Number(a.value),note:""};
+  if(e.date&&e.amount>0)save(e,add,()=>{a.value=""})};
+ del.onclick=()=>{if(entries.some(e=>e.src===i)){$("status").textContent="Prima elimina gli importi di "+label(i)+" (di tutti gli anni), poi puoi rimuoverla.";scrollTo({top:0,behavior:"smooth"});return}
+  if(del.textContent!=="Confermi la rimozione?"){del.textContent="Confermi la rimozione?";return}
+  prefs.ids=prefs.ids.filter(x=>x!==i);delete prefs["name"+i];syncGyms();render();savePrefs()};
+ return f}
+function syncGyms(){$("gyms").replaceChildren(...prefs.ids.map(i=>$("gyms").querySelector('[data-src="'+i+'"]')||gymForm(i)))}
+$("addgym").onclick=()=>{const i=Math.max(0,...prefs.ids,...entries.map(e=>e.src||0))+1;prefs.ids=[...prefs.ids,i];syncGyms();render();savePrefs();$("name"+i).focus()};
+function ready(msg){loaded=true;$("addgym").disabled=false;$("status").textContent=msg;document.querySelectorAll("button.primary").forEach(b=>b.disabled=false);years();render()}
+syncGyms();years();render();
+const KEY="tasse-v1";let store={},mem=false;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(_){mem=true}}
+col={doc:id=>({set:async d=>{store[id]=d;persist();if(mem)throw 0},delete:async()=>{delete store[id];persist();if(mem)throw 0}})};
+function load(obj){
+ store={};entries=[];prefs={carico:true,young:false,ids:[1,2],addR:1.23,addC:.8,detr:0,name1:"",name2:""};
+ for(const[id,x]of Object.entries(obj||{})){if(!x||typeof x!=="object")continue;
+  if(id==="prefs"){prefs={...prefs,carico:!!x.carico,young:!!x.young,addR:num(x.addR,1.23),addC:num(x.addC,.8),detr:num(x.detr,0),ids:Array.isArray(x.ids)?x.ids.filter(Number.isInteger):[1,2]};for(const i of prefs.ids)prefs["name"+i]=String(x["name"+i]||"").slice(0,40);store[id]={kind:"prefs",...prefs}}
+  else if(/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.amount>0&&names[x.type]){const e={id,kind:"entry",date:x.date,type:x.type,amount:Number(x.amount),note:String(x.note||"").slice(0,80)};if(x.src)e.src=Number(x.src);entries.push(e);store[id]=e}}
+ const used=entries.map(e=>e.src).filter(Boolean);prefs.ids=[...new Set([...prefs.ids,...used])];
+ $("carico").checked=prefs.carico;$("young").checked=prefs.young;$("gyms").replaceChildren();syncGyms();years();render()}
+let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY)||"null")}catch(_){}
+load(raw);
+ready("I dati restano su questo dispositivo, nel browser. Fai ogni tanto un'Esporta come copia di sicurezza.");
+$("export").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(store)],{type:"application/json"})),a=el("a");a.href=u;a.download="tasse-copia-"+today+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$("import").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;
+ try{const o=JSON.parse(await f.text());if(!o||typeof o!=="object"||Array.isArray(o))throw 0;if(!confirm("Importare questa copia? Sostituisce i dati che hai ora."))return;
+  load(o);persist();$("status").textContent="Copia importata."}catch(_){$("status").textContent="Quel file non è una copia valida di Tasse."}};
+
+</script></body></html>
